@@ -1,58 +1,53 @@
 const { pool } = require('../config/db');
+const asyncHandler = require('../utils/asyncHandler');
+const findOrFail = require('../utils/findOrFail');
 
 // GET /api/dapil — Lihat semua dapil + wilayah + anggota
-exports.getAll = async (req, res) => {
-  try {
-    const [dapils] = await pool.query('SELECT * FROM dapil ORDER BY nama ASC');
+exports.getAll = asyncHandler(async (req, res) => {
+  const [dapils] = await pool.query('SELECT * FROM dapil ORDER BY nama ASC');
 
-    // Ambil relasi wilayah dan anggota untuk setiap dapil
-    const result = [];
-    for (const dapil of dapils) {
-      const [wilayah] = await pool.query(
-        'SELECT * FROM dapil_wilayah WHERE dapil_id = ?', [dapil.id]
-      );
-      const [anggota] = await pool.query(
-        `SELECT da.*, a.nama, a.jabatan, a.fraksi, a.foto
-         FROM dapil_anggota da
-         JOIN anggota a ON da.anggota_id = a.id
-         WHERE da.dapil_id = ?`, [dapil.id]
-      );
-      result.push({
-        ...dapil,
-        wilayah,
-        anggota: anggota.map(a => ({
-          id: a.anggota_id,
-          nama: a.nama,
-          jabatan: a.jabatan,
-          fraksi: a.fraksi,
-          foto: a.foto
-        }))
-      });
-    }
-
-    res.json(result);
-  } catch (error) {
-    console.error('Get dapil error:', error);
-    res.status(500).json({ message: 'Terjadi kesalahan server.' });
+  const result = [];
+  for (const dapil of dapils) {
+    const [wilayah] = await pool.query(
+      'SELECT * FROM dapil_wilayah WHERE dapil_id = ?', [dapil.id]
+    );
+    const [anggota] = await pool.query(
+      `SELECT da.*, a.nama, a.jabatan, a.fraksi, a.foto
+       FROM dapil_anggota da
+       JOIN anggota a ON da.anggota_id = a.id
+       WHERE da.dapil_id = ?`, [dapil.id]
+    );
+    result.push({
+      ...dapil,
+      wilayah,
+      anggota: anggota.map(a => ({
+        id: a.anggota_id,
+        nama: a.nama,
+        jabatan: a.jabatan,
+        fraksi: a.fraksi,
+        foto: a.foto
+      }))
+    });
   }
-};
+
+  res.json(result);
+});
 
 // POST /api/dapil — Buat dapil baru
-exports.create = async (req, res) => {
+exports.create = asyncHandler(async (req, res) => {
+  const { nama, deskripsi, wilayah, anggota_ids } = req.body;
+
+  if (!nama) {
+    return res.status(400).json({ message: 'Nama dapil wajib diisi.' });
+  }
+
   try {
-    const { nama, deskripsi, wilayah, anggota_ids } = req.body;
-
-    if (!nama) {
-      return res.status(400).json({ message: 'Nama dapil wajib diisi.' });
-    }
-
     const [result] = await pool.query(
       'INSERT INTO dapil (nama, deskripsi) VALUES (?, ?)',
       [nama, deskripsi || null]
     );
     const dapilId = result.insertId;
 
-    // Insert wilayah mapping
     if (wilayah && Array.isArray(wilayah)) {
       for (const wil of wilayah) {
         await pool.query(
@@ -62,7 +57,6 @@ exports.create = async (req, res) => {
       }
     }
 
-    // Insert anggota mapping
     if (anggota_ids && Array.isArray(anggota_ids)) {
       for (const anggotaId of anggota_ids) {
         await pool.query(
@@ -74,31 +68,27 @@ exports.create = async (req, res) => {
 
     res.status(201).json({ message: 'Dapil berhasil ditambahkan.', id: dapilId });
   } catch (error) {
-    console.error('Create dapil error:', error);
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(400).json({ message: 'Nama dapil atau wilayah sudah terdaftar.' });
     }
-    res.status(500).json({ message: 'Terjadi kesalahan server.' });
+    throw error;
   }
-};
+});
 
 // PUT /api/dapil/:id — Edit dapil
-exports.update = async (req, res) => {
+exports.update = asyncHandler(async (req, res) => {
+  const { nama, deskripsi, wilayah, anggota_ids } = req.body;
+  const id = req.params.id;
+
+  const existing = await findOrFail(pool, { table: 'dapil', id, label: 'Dapil' }, res);
+  if (!existing) return;
+
   try {
-    const { nama, deskripsi, wilayah, anggota_ids } = req.body;
-    const id = req.params.id;
-
-    const [existing] = await pool.query('SELECT * FROM dapil WHERE id = ?', [id]);
-    if (existing.length === 0) {
-      return res.status(404).json({ message: 'Dapil tidak ditemukan.' });
-    }
-
     await pool.query(
       'UPDATE dapil SET nama = ?, deskripsi = ? WHERE id = ?',
-      [nama || existing[0].nama, deskripsi !== undefined ? deskripsi : existing[0].deskripsi, id]
+      [nama || existing.nama, deskripsi !== undefined ? deskripsi : existing.deskripsi, id]
     );
 
-    // Replace wilayah mapping
     if (wilayah && Array.isArray(wilayah)) {
       await pool.query('DELETE FROM dapil_wilayah WHERE dapil_id = ?', [id]);
       for (const wil of wilayah) {
@@ -109,7 +99,6 @@ exports.update = async (req, res) => {
       }
     }
 
-    // Replace anggota mapping
     if (anggota_ids && Array.isArray(anggota_ids)) {
       await pool.query('DELETE FROM dapil_anggota WHERE dapil_id = ?', [id]);
       for (const anggotaId of anggota_ids) {
@@ -122,26 +111,18 @@ exports.update = async (req, res) => {
 
     res.json({ message: 'Dapil berhasil diperbarui.' });
   } catch (error) {
-    console.error('Update dapil error:', error);
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(400).json({ message: 'Nama dapil atau wilayah sudah terdaftar.' });
     }
-    res.status(500).json({ message: 'Terjadi kesalahan server.' });
+    throw error;
   }
-};
+});
 
 // DELETE /api/dapil/:id — Hapus dapil
-exports.delete = async (req, res) => {
-  try {
-    const [existing] = await pool.query('SELECT * FROM dapil WHERE id = ?', [req.params.id]);
-    if (existing.length === 0) {
-      return res.status(404).json({ message: 'Dapil tidak ditemukan.' });
-    }
+exports.delete = asyncHandler(async (req, res) => {
+  const existing = await findOrFail(pool, { table: 'dapil', id: req.params.id, label: 'Dapil' }, res);
+  if (!existing) return;
 
-    await pool.query('DELETE FROM dapil WHERE id = ?', [req.params.id]);
-    res.json({ message: 'Dapil berhasil dihapus.' });
-  } catch (error) {
-    console.error('Delete dapil error:', error);
-    res.status(500).json({ message: 'Terjadi kesalahan server.' });
-  }
-};
+  await pool.query('DELETE FROM dapil WHERE id = ?', [req.params.id]);
+  res.json({ message: 'Dapil berhasil dihapus.' });
+});

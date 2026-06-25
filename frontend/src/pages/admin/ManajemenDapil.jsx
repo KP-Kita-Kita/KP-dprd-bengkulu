@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
 import API from '../../api/axios';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { FaMapMarkedAlt, FaPlus, FaEdit, FaTrash, FaTimes, FaSave, FaUsers } from 'react-icons/fa';
+import Modal from '../../components/common/Modal';
+import { FaMapMarkedAlt, FaPlus, FaEdit, FaTrash, FaSave, FaUsers } from 'react-icons/fa';
+
+const INITIAL_FORM = { nama: '', deskripsi: '', anggota_ids: [] };
 
 export default function ManajemenDapil() {
   const [dapilList, setDapilList] = useState([]);
@@ -9,7 +12,7 @@ export default function ManajemenDapil() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState({ nama: '', deskripsi: '', anggota_ids: [] });
+  const [form, setForm] = useState(INITIAL_FORM);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { fetchData(); fetchAnggota(); }, []);
@@ -26,22 +29,19 @@ export default function ManajemenDapil() {
     try {
       const res = await API.get('/anggota');
       let data = res.data.data || res.data || [];
-      
-      // Mengurutkan berdasarkan dapil lalu nama
       data.sort((a, b) => {
-        const dapilA = a.dapil || 'ZZZ'; // yang kosong taruh di bawah
+        const dapilA = a.dapil || 'ZZZ';
         const dapilB = b.dapil || 'ZZZ';
         if (dapilA !== dapilB) return dapilA.localeCompare(dapilB);
         return (a.nama || '').localeCompare(b.nama || '');
       });
-      
       setAnggotaList(data);
     } catch (err) { console.error(err); }
   };
 
   const openCreate = () => {
     setEditItem(null);
-    setForm({ nama: '', deskripsi: '', anggota_ids: [] });
+    setForm(INITIAL_FORM);
     setShowModal(true);
   };
 
@@ -68,12 +68,7 @@ export default function ManajemenDapil() {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = {
-        nama: form.nama,
-        deskripsi: form.deskripsi,
-        anggota_ids: form.anggota_ids
-      };
-
+      const payload = { nama: form.nama, deskripsi: form.deskripsi, anggota_ids: form.anggota_ids };
       if (editItem) {
         await API.put(`/dapil/${editItem.id}`, payload);
       } else {
@@ -88,7 +83,7 @@ export default function ManajemenDapil() {
   const handleDelete = async (id) => {
     if (!confirm('Yakin ingin menghapus dapil ini?')) return;
     try { await API.delete(`/dapil/${id}`); fetchData(); }
-    catch (err) { alert('Gagal menghapus.'); }
+    catch { alert('Gagal menghapus.'); }
   };
 
   return (
@@ -148,55 +143,46 @@ export default function ManajemenDapil() {
         </div>
       )}
 
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setShowModal(false)}>
-          <div className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-lg font-bold text-primary-800">{editItem ? 'Edit Dapil' : 'Tambah Dapil'}</h2>
-              <button onClick={() => setShowModal(false)} className="p-2 hover:bg-gray-100 rounded-lg"><FaTimes /></button>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-5">
-              <div>
-                <label className="label-field">Nama Dapil</label>
-                <input type="text" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} className="input-field" required placeholder="Contoh: Bengkulu 1" />
-              </div>
-              <div>
-                <label className="label-field">Deskripsi</label>
-                <input type="text" value={form.deskripsi} onChange={(e) => setForm({ ...form, deskripsi: e.target.value })} className="input-field" placeholder="Keterangan wilayah dapil" />
-              </div>
-
-              {/* Pilih Anggota */}
-              <div>
-                <label className="label-field">Anggota Dewan</label>
-                <div className="max-h-48 overflow-y-auto border rounded-lg p-3 space-y-2">
-                  {anggotaList.map(a => (
-                    <label key={a.id} className="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-1.5 rounded-lg">
-                      <input type="checkbox" checked={form.anggota_ids.includes(a.id)}
-                        onChange={() => toggleAnggota(a.id)}
-                        className="w-4 h-4 text-primary-600 rounded" />
-                      <div>
-                        <span className="text-sm font-medium">{a.nama}</span>
-                        <span className="text-xs text-gray-400 ml-2">
-                          {a.dapil ? <strong className="text-primary-600">[{a.dapil}]</strong> : ''} {a.fraksi} · {a.jabatan}
-                        </span>
-                      </div>
-                    </label>
-                  ))}
-                  {anggotaList.length === 0 && <p className="text-sm text-gray-400">Belum ada data anggota.</p>}
-                </div>
-              </div>
-
-              <div className="flex gap-3 justify-end">
-                <button type="button" onClick={() => setShowModal(false)} className="btn-outline btn-sm">Batal</button>
-                <button type="submit" disabled={saving} className="btn-primary btn-sm gap-2">
-                  {saving ? 'Menyimpan...' : <><FaSave /> Simpan</>}
-                </button>
-              </div>
-            </form>
+      <Modal show={showModal} onClose={() => setShowModal(false)} title={editItem ? 'Edit Dapil' : 'Tambah Dapil'} maxWidth="max-w-xl">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label className="label-field">Nama Dapil</label>
+            <input type="text" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} className="input-field" required placeholder="Contoh: Bengkulu 1" />
           </div>
-        </div>
-      )}
+          <div>
+            <label className="label-field">Deskripsi</label>
+            <input type="text" value={form.deskripsi} onChange={(e) => setForm({ ...form, deskripsi: e.target.value })} className="input-field" placeholder="Keterangan wilayah dapil" />
+          </div>
+
+          {/* Pilih Anggota */}
+          <div>
+            <label className="label-field">Anggota Dewan</label>
+            <div className="max-h-48 overflow-y-auto border rounded-lg p-3 space-y-2">
+              {anggotaList.map(a => (
+                <label key={a.id} className="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-1.5 rounded-lg">
+                  <input type="checkbox" checked={form.anggota_ids.includes(a.id)}
+                    onChange={() => toggleAnggota(a.id)}
+                    className="w-4 h-4 text-primary-600 rounded" />
+                  <div>
+                    <span className="text-sm font-medium">{a.nama}</span>
+                    <span className="text-xs text-gray-400 ml-2">
+                      {a.dapil ? <strong className="text-primary-600">[{a.dapil}]</strong> : ''} {a.fraksi} · {a.jabatan}
+                    </span>
+                  </div>
+                </label>
+              ))}
+              {anggotaList.length === 0 && <p className="text-sm text-gray-400">Belum ada data anggota.</p>}
+            </div>
+          </div>
+
+          <div className="flex gap-3 justify-end">
+            <button type="button" onClick={() => setShowModal(false)} className="btn-outline btn-sm">Batal</button>
+            <button type="submit" disabled={saving} className="btn-primary btn-sm gap-2">
+              {saving ? 'Menyimpan...' : <><FaSave /> Simpan</>}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

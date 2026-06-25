@@ -1,3 +1,5 @@
+const asyncHandler = require('../utils/asyncHandler');
+
 const BENGKULU_PROVINCE_ID = '17';
 const BASE_URL = 'https://emsifa.github.io/api-wilayah-indonesia/api';
 
@@ -20,36 +22,21 @@ const fetchWithCache = async (url) => {
 };
 
 // GET /api/wilayah/kabupaten
-exports.getKabupaten = async (req, res) => {
-  try {
-    const data = await fetchWithCache(`${BASE_URL}/regencies/${BENGKULU_PROVINCE_ID}.json`);
-    res.json(data);
-  } catch (error) {
-    console.error('Get kabupaten error:', error);
-    res.status(500).json({ message: 'Gagal mengambil data kabupaten/kota.' });
-  }
-};
+exports.getKabupaten = asyncHandler(async (req, res) => {
+  const data = await fetchWithCache(`${BASE_URL}/regencies/${BENGKULU_PROVINCE_ID}.json`);
+  res.json(data);
+});
 
 // GET /api/wilayah/kecamatan/:kabId
-exports.getKecamatan = async (req, res) => {
-  try {
-    const { kabId } = req.params;
-    const data = await fetchWithCache(`${BASE_URL}/districts/${kabId}.json`);
-    res.json(data);
-  } catch (error) {
-    console.error('Get kecamatan error:', error);
-    res.status(500).json({ message: 'Gagal mengambil data kecamatan.' });
-  }
-};
+exports.getKecamatan = asyncHandler(async (req, res) => {
+  const { kabId } = req.params;
+  const data = await fetchWithCache(`${BASE_URL}/districts/${kabId}.json`);
+  res.json(data);
+});
 
 // GET /api/wilayah/kelurahan/:kecId
-exports.getKelurahan = async (req, res) => {
-  try {
-    const { kecId } = req.params;
-    const data = await fetchWithCache(`${BASE_URL}/villages/${kecId}.json`);
-    res.json(data);
-  } catch (error) {
-    console.error('Get kelurahan error:', error);
-    res.status(500).json({ message: 'Gagal mengambil data kelurahan.' });
-  }
-};
+exports.getKelurahan = asyncHandler(async (req, res) => {
+  const { kecId } = req.params;
+  const data = await fetchWithCache(`${BASE_URL}/villages/${kecId}.json`);
+  res.json(data);
+});

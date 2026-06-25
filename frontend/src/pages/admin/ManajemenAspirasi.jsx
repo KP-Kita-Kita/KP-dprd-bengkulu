@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import API from '../../api/axios';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import Modal from '../../components/common/Modal';
+import { formatDate } from '../../utils/formatDate';
 import { FaComments, FaCheck, FaTimes, FaEye, FaClock, FaFilter, FaSearch, FaFileExcel, FaMapMarkerAlt, FaPaperclip, FaTrash } from 'react-icons/fa';
 
 export default function ManajemenAspirasi() {
@@ -54,7 +56,7 @@ export default function ManajemenAspirasi() {
       fetchData();
       setDetail(null);
       setCatatan('');
-    } catch (err) { alert('Gagal mengupdate status.'); }
+    } catch { alert('Gagal mengupdate status.'); }
   };
 
   const handleDelete = async (id) => {
@@ -62,7 +64,7 @@ export default function ManajemenAspirasi() {
       try {
         await API.delete(`/aspirasi/${id}`);
         fetchData();
-      } catch (err) { alert('Gagal menghapus aspirasi.'); }
+      } catch { alert('Gagal menghapus aspirasi.'); }
     }
   };
 
@@ -82,7 +84,7 @@ export default function ManajemenAspirasi() {
       a.download = `aspirasi_${new Date().toISOString().split('T')[0]}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch (err) { alert('Gagal mengekspor data.'); }
+    } catch { alert('Gagal mengekspor data.'); }
     finally { setExporting(false); }
   };
 
@@ -90,8 +92,6 @@ export default function ManajemenAspirasi() {
     const map = { pending: 'badge-warning', masuk: 'badge-warning', diproses: 'badge-primary', selesai: 'badge-success', ditolak: 'badge-danger' };
     return map[status] || 'badge-primary';
   };
-
-  const formatDate = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
     <div>
@@ -201,59 +201,53 @@ export default function ManajemenAspirasi() {
       )}
 
       {/* Detail Modal */}
-      {detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setDetail(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b flex items-center justify-between flex-shrink-0">
-              <h2 className="text-lg font-bold text-primary-800">Detail Aspirasi</h2>
-              <button onClick={() => setDetail(null)} className="p-2 hover:bg-gray-100 rounded-lg"><FaTimes /></button>
+      <Modal show={!!detail} onClose={() => setDetail(null)} title="Detail Aspirasi" maxWidth="max-w-lg">
+        {detail && (
+          <div className="space-y-4">
+            <div><span className="text-xs text-gray-400 uppercase tracking-wider">Pengirim</span>
+              <p className="font-semibold text-primary-800">{detail.nama || 'Anonim'}</p>
+              {detail.email && <p className="text-sm text-gray-500">{detail.email}</p>}
             </div>
-            <div className="p-6 space-y-4 overflow-y-auto">
-              <div><span className="text-xs text-gray-400 uppercase tracking-wider">Pengirim</span>
-                <p className="font-semibold text-primary-800">{detail.nama || 'Anonim'}</p>
-                {detail.email && <p className="text-sm text-gray-500">{detail.email}</p>}
+            <div><span className="text-xs text-gray-400 uppercase tracking-wider">Kategori</span>
+              <p className="font-medium capitalize">{detail.kategori}</p>
+            </div>
+            {detail.kabupaten_nama && (
+              <div><span className="text-xs text-gray-400 uppercase tracking-wider">Lokasi</span>
+                <p className="font-medium text-sm">
+                  {detail.kelurahan_nama && `${detail.kelurahan_nama}, `}
+                  {detail.kecamatan_nama && `${detail.kecamatan_nama}, `}
+                  {detail.kabupaten_nama}
+                </p>
               </div>
-              <div><span className="text-xs text-gray-400 uppercase tracking-wider">Kategori</span>
-                <p className="font-medium capitalize">{detail.kategori}</p>
+            )}
+            {detail.dapil_nama && (
+              <div><span className="text-xs text-gray-400 uppercase tracking-wider">Dapil</span>
+                <p className="font-medium text-sm">{detail.dapil_nama}</p>
               </div>
-              {detail.kabupaten_nama && (
-                <div><span className="text-xs text-gray-400 uppercase tracking-wider">Lokasi</span>
-                  <p className="font-medium text-sm">
-                    {detail.kelurahan_nama && `${detail.kelurahan_nama}, `}
-                    {detail.kecamatan_nama && `${detail.kecamatan_nama}, `}
-                    {detail.kabupaten_nama}
-                  </p>
-                </div>
-              )}
-              {detail.dapil_nama && (
-                <div><span className="text-xs text-gray-400 uppercase tracking-wider">Dapil</span>
-                  <p className="font-medium text-sm">{detail.dapil_nama}</p>
-                </div>
-              )}
-              <div><span className="text-xs text-gray-400 uppercase tracking-wider">Isi Aspirasi</span>
-                <p className="text-gray-700 text-sm leading-relaxed mt-1">{detail.isi}</p>
+            )}
+            <div><span className="text-xs text-gray-400 uppercase tracking-wider">Isi Aspirasi</span>
+              <p className="text-gray-700 text-sm leading-relaxed mt-1">{detail.isi}</p>
+            </div>
+            {detail.lampiran && (
+              <div><span className="text-xs text-gray-400 uppercase tracking-wider">Lampiran</span>
+                <a href={detail.lampiran} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 mt-1 text-sm text-primary-600 hover:text-primary-800 font-medium">
+                  <FaPaperclip /> Lihat Lampiran
+                </a>
               </div>
-              {detail.lampiran && (
-                <div><span className="text-xs text-gray-400 uppercase tracking-wider">Lampiran</span>
-                  <a href={detail.lampiran} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 mt-1 text-sm text-primary-600 hover:text-primary-800 font-medium">
-                    <FaPaperclip /> Lihat Lampiran
-                  </a>
-                </div>
-              )}
-              <div>
-                <label className="label-field">Catatan Admin</label>
-                <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} className="textarea-field" rows={3} placeholder="Tambahkan catatan..." />
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => updateStatus(detail.id, 'diproses')} className="btn-primary btn-sm flex-1 gap-1"><FaClock /> Proses</button>
-                <button onClick={() => updateStatus(detail.id, 'selesai')} className="btn-sm flex-1 gap-1 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center"><FaCheck /> Selesai</button>
-                <button onClick={() => updateStatus(detail.id, 'ditolak')} className="btn-danger btn-sm flex-1 gap-1"><FaTimes /> Tolak</button>
-              </div>
+            )}
+            <div>
+              <label className="label-field">Catatan Admin</label>
+              <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} className="textarea-field" rows={3} placeholder="Tambahkan catatan..." />
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => updateStatus(detail.id, 'diproses')} className="btn-primary btn-sm flex-1 gap-1"><FaClock /> Proses</button>
+              <button onClick={() => updateStatus(detail.id, 'selesai')} className="btn-sm flex-1 gap-1 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center"><FaCheck /> Selesai</button>
+              <button onClick={() => updateStatus(detail.id, 'ditolak')} className="btn-danger btn-sm flex-1 gap-1"><FaTimes /> Tolak</button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }
