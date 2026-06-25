@@ -116,10 +116,13 @@ exports.update = async (req, res) => {
 
     let gambar = existing[0].gambar;
     if (req.file) {
-      // Delete old image
       if (gambar) {
-        const oldPath = path.join(__dirname, '..', gambar);
-        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+        try {
+          const oldPath = path.join(__dirname, '..', gambar);
+          if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+        } catch (unlinkErr) {
+          console.error('Failed to delete old berita image:', unlinkErr.message);
+        }
       }
       gambar = `/uploads/berita/${req.file.filename}`;
     }
@@ -143,10 +146,13 @@ exports.delete = async (req, res) => {
       return res.status(404).json({ message: 'Berita tidak ditemukan.' });
     }
 
-    // Delete image file
     if (existing[0].gambar) {
-      const filePath = path.join(__dirname, '..', existing[0].gambar);
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      try {
+        const filePath = path.join(__dirname, '..', existing[0].gambar);
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      } catch (unlinkErr) {
+        console.error('Failed to delete berita image:', unlinkErr.message);
+      }
     }
 
     await pool.query('DELETE FROM berita WHERE id = ?', [req.params.id]);

@@ -18,7 +18,10 @@ export default function ManajemenDapil() {
     try {
       const res = await API.get('/dapil');
       setDapilList(res.data || []);
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load dapil:', err);
+      alert(err.response?.data?.message || 'Gagal memuat data dapil.');
+    }
     finally { setLoading(false); }
   };
 
@@ -36,7 +39,9 @@ export default function ManajemenDapil() {
       });
       
       setAnggotaList(data);
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load anggota list:', err);
+    }
   };
 
   const openCreate = () => {
@@ -88,7 +93,7 @@ export default function ManajemenDapil() {
   const handleDelete = async (id) => {
     if (!confirm('Yakin ingin menghapus dapil ini?')) return;
     try { await API.delete(`/dapil/${id}`); fetchData(); }
-    catch (err) { alert('Gagal menghapus.'); }
+    catch (err) { alert(err.response?.data?.message || 'Gagal menghapus dapil.'); }
   };
 
   return (

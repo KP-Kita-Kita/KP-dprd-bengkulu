@@ -6,6 +6,7 @@ import { FaComments, FaEye, FaTimes, FaCheck, FaClock, FaFilter, FaSearch, FaMap
 export default function DewanAspirasi() {
   const [aspirasi, setAspirasi] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [filter, setFilter] = useState({ status: '', kategori: '', search: '' });
   const [detail, setDetail] = useState(null);
   const [page, setPage] = useState(1);
@@ -24,7 +25,10 @@ export default function DewanAspirasi() {
       const res = await API.get(`/aspirasi/dewan?${params}`);
       setAspirasi(res.data.data || []);
       setPagination(res.data.pagination || {});
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load aspirasi dewan:', err);
+      setError('Gagal memuat data aspirasi.');
+    }
     finally { setLoading(false); }
   };
 
@@ -57,6 +61,10 @@ export default function DewanAspirasi() {
           <p className="text-gray-500 text-sm mt-1">Aspirasi yang masuk dari daerah pemilihan Anda.</p>
         </div>
       </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm mb-6">{error}</div>
+      )}
 
       {/* Filters */}
       <div className="card p-4 mb-6">

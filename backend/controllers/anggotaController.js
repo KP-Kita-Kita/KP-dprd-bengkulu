@@ -85,8 +85,12 @@ exports.update = async (req, res) => {
     let foto = existing[0].foto;
     if (req.file) {
       if (foto) {
-        const oldPath = path.join(__dirname, '..', foto);
-        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+        try {
+          const oldPath = path.join(__dirname, '..', foto);
+          if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+        } catch (unlinkErr) {
+          console.error('Failed to delete old anggota photo:', unlinkErr.message);
+        }
       }
       foto = `/uploads/anggota/${req.file.filename}`;
     }
@@ -121,8 +125,12 @@ exports.delete = async (req, res) => {
     }
 
     if (existing[0].foto) {
-      const filePath = path.join(__dirname, '..', existing[0].foto);
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      try {
+        const filePath = path.join(__dirname, '..', existing[0].foto);
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      } catch (unlinkErr) {
+        console.error('Failed to delete anggota photo:', unlinkErr.message);
+      }
     }
 
     await pool.query('DELETE FROM anggota WHERE id = ?', [req.params.id]);

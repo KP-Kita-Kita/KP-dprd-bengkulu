@@ -20,7 +20,10 @@ export default function ManajemenDokumen() {
       const [dokRes, katRes] = await Promise.all([API.get('/dokumen'), API.get('/dokumen/kategori')]);
       setDokumen(dokRes.data.data || dokRes.data || []);
       setKategori(katRes.data.data || katRes.data || []);
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load dokumen:', err);
+      alert(err.response?.data?.message || 'Gagal memuat data dokumen.');
+    }
     finally { setLoading(false); }
   };
 
@@ -55,7 +58,7 @@ export default function ManajemenDokumen() {
   const handleDelete = async (id) => {
     if (!confirm('Yakin ingin menghapus dokumen ini?')) return;
     try { await API.delete(`/dokumen/${id}`); fetchData(); }
-    catch { alert('Gagal menghapus.'); }
+    catch (err) { alert(err.response?.data?.message || 'Gagal menghapus dokumen.'); }
   };
 
   return (

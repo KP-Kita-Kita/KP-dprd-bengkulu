@@ -27,6 +27,7 @@ export default function Beranda() {
   const [agenda, setAgenda] = useState([]);
   const [stats, setStats] = useState({ anggota: 0, berita: 0, dokumen: 0, aspirasi: 0 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetchData();
@@ -34,6 +35,7 @@ export default function Beranda() {
 
   const fetchData = async () => {
     try {
+      setError('');
       const [beritaRes, anggotaRes, agendaRes] = await Promise.all([
         API.get('/berita?limit=3'),
         API.get('/anggota'),
@@ -45,6 +47,7 @@ export default function Beranda() {
       setAgenda(agendaRes.data || []);
     } catch (err) {
       console.error('Error fetching data:', err);
+      setError('Gagal memuat data. Silakan muat ulang halaman.');
     } finally {
       setLoading(false);
     }
@@ -176,6 +179,15 @@ export default function Beranda() {
           </div>
         </div>
       </section>
+
+      {/* ===== ERROR BANNER ===== */}
+      {error && (
+        <section className="py-4">
+          <div className="content-container">
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>
+          </div>
+        </section>
+      )}
 
       {/* ===== BERITA TERKINI ===== */}
       <section className="py-20">

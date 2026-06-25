@@ -94,7 +94,9 @@ exports.getAll = async (req, res) => {
             const stats = fs.statSync(fullPath);
             file_size = stats.size; // dalam bytes
           }
-        } catch (e) { /* skip */ }
+        } catch (e) {
+          console.error('Failed to read file size for', row.file_path, e.message);
+        }
       }
       return { ...row, file_size };
     });
@@ -143,8 +145,12 @@ exports.update = async (req, res) => {
 
     let file_path = existing[0].file_path;
     if (req.file) {
-      const oldPath = path.join(__dirname, '..', file_path);
-      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      try {
+        const oldPath = path.join(__dirname, '..', file_path);
+        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      } catch (unlinkErr) {
+        console.error('Failed to delete old dokumen file:', unlinkErr.message);
+      }
       file_path = `/uploads/dokumen/${req.file.filename}`;
     }
 
@@ -167,8 +173,12 @@ exports.delete = async (req, res) => {
       return res.status(404).json({ message: 'Dokumen tidak ditemukan.' });
     }
 
-    const filePath = path.join(__dirname, '..', existing[0].file_path);
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    try {
+      const filePath = path.join(__dirname, '..', existing[0].file_path);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    } catch (unlinkErr) {
+      console.error('Failed to delete dokumen file:', unlinkErr.message);
+    }
 
     await pool.query('DELETE FROM dokumen WHERE id = ?', [req.params.id]);
     res.json({ message: 'Dokumen berhasil dihapus.' });

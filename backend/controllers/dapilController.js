@@ -39,14 +39,18 @@ exports.getAll = async (req, res) => {
 
 // POST /api/dapil — Buat dapil baru
 exports.create = async (req, res) => {
+  const conn = await pool.getConnection();
   try {
     const { nama, deskripsi, wilayah, anggota_ids } = req.body;
 
     if (!nama) {
+      conn.release();
       return res.status(400).json({ message: 'Nama dapil wajib diisi.' });
     }
 
-    const [result] = await pool.query(
+    await conn.beginTransaction();
+
+    const [result] = await conn.query(
       'INSERT INTO dapil (nama, deskripsi) VALUES (?, ?)',
       [nama, deskripsi || null]
     );
@@ -55,7 +59,7 @@ exports.create = async (req, res) => {
     // Insert wilayah mapping
     if (wilayah && Array.isArray(wilayah)) {
       for (const wil of wilayah) {
-        await pool.query(
+        await conn.query(
           'INSERT INTO dapil_wilayah (dapil_id, kabupaten_id, kabupaten_nama) VALUES (?, ?, ?)',
           [dapilId, wil.id, wil.nama]
         );
@@ -65,44 +69,52 @@ exports.create = async (req, res) => {
     // Insert anggota mapping
     if (anggota_ids && Array.isArray(anggota_ids)) {
       for (const anggotaId of anggota_ids) {
-        await pool.query(
+        await conn.query(
           'INSERT INTO dapil_anggota (dapil_id, anggota_id) VALUES (?, ?)',
           [dapilId, anggotaId]
         );
       }
     }
 
+    await conn.commit();
     res.status(201).json({ message: 'Dapil berhasil ditambahkan.', id: dapilId });
   } catch (error) {
+    await conn.rollback();
     console.error('Create dapil error:', error);
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(400).json({ message: 'Nama dapil atau wilayah sudah terdaftar.' });
     }
     res.status(500).json({ message: 'Terjadi kesalahan server.' });
+  } finally {
+    conn.release();
   }
 };
 
 // PUT /api/dapil/:id — Edit dapil
 exports.update = async (req, res) => {
+  const conn = await pool.getConnection();
   try {
     const { nama, deskripsi, wilayah, anggota_ids } = req.body;
     const id = req.params.id;
 
-    const [existing] = await pool.query('SELECT * FROM dapil WHERE id = ?', [id]);
+    const [existing] = await conn.query('SELECT * FROM dapil WHERE id = ?', [id]);
     if (existing.length === 0) {
+      conn.release();
       return res.status(404).json({ message: 'Dapil tidak ditemukan.' });
     }
 
-    await pool.query(
+    await conn.beginTransaction();
+
+    await conn.query(
       'UPDATE dapil SET nama = ?, deskripsi = ? WHERE id = ?',
       [nama || existing[0].nama, deskripsi !== undefined ? deskripsi : existing[0].deskripsi, id]
     );
 
     // Replace wilayah mapping
     if (wilayah && Array.isArray(wilayah)) {
-      await pool.query('DELETE FROM dapil_wilayah WHERE dapil_id = ?', [id]);
+      await conn.query('DELETE FROM dapil_wilayah WHERE dapil_id = ?', [id]);
       for (const wil of wilayah) {
-        await pool.query(
+        await conn.query(
           'INSERT INTO dapil_wilayah (dapil_id, kabupaten_id, kabupaten_nama) VALUES (?, ?, ?)',
           [id, wil.id, wil.nama]
         );
@@ -111,22 +123,26 @@ exports.update = async (req, res) => {
 
     // Replace anggota mapping
     if (anggota_ids && Array.isArray(anggota_ids)) {
-      await pool.query('DELETE FROM dapil_anggota WHERE dapil_id = ?', [id]);
+      await conn.query('DELETE FROM dapil_anggota WHERE dapil_id = ?', [id]);
       for (const anggotaId of anggota_ids) {
-        await pool.query(
+        await conn.query(
           'INSERT INTO dapil_anggota (dapil_id, anggota_id) VALUES (?, ?)',
           [id, anggotaId]
         );
       }
     }
 
+    await conn.commit();
     res.json({ message: 'Dapil berhasil diperbarui.' });
   } catch (error) {
+    await conn.rollback();
     console.error('Update dapil error:', error);
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(400).json({ message: 'Nama dapil atau wilayah sudah terdaftar.' });
     }
     res.status(500).json({ message: 'Terjadi kesalahan server.' });
+  } finally {
+    conn.release();
   }
 };
 

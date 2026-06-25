@@ -18,7 +18,10 @@ export default function ManajemenAnggota() {
     try {
       const res = await API.get('/anggota');
       setAnggota(res.data.data || res.data || []);
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load anggota:', err);
+      alert(err.response?.data?.message || 'Gagal memuat data anggota.');
+    }
     finally { setLoading(false); }
   };
 
@@ -50,7 +53,7 @@ export default function ManajemenAnggota() {
   const handleDelete = async (id) => {
     if (!confirm('Yakin ingin menghapus anggota ini?')) return;
     try { await API.delete(`/anggota/${id}`); fetchData(); }
-    catch { alert('Gagal menghapus.'); }
+    catch (err) { alert(err.response?.data?.message || 'Gagal menghapus anggota.'); }
   };
 
   return (

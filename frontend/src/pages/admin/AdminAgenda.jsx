@@ -75,7 +75,10 @@ export default function AdminAgenda() {
       const res = await API.get('/agenda', { params });
       setAgenda(res.data.data || []);
       setPagination(res.data.pagination || {});
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load agenda:', err);
+      alert(err.response?.data?.message || 'Gagal memuat data agenda.');
+    }
     finally { setLoading(false); }
   };
 
@@ -147,8 +150,8 @@ export default function AdminAgenda() {
       await API.delete(`/agenda/${id}`);
       setDeleteConfirm(null);
       fetchData();
-    } catch {
-      alert('Gagal menghapus agenda.');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Gagal menghapus agenda.');
     }
   };
 

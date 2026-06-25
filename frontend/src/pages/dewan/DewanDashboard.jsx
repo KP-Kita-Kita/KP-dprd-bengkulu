@@ -5,13 +5,17 @@ import { FaComments, FaClock, FaCheckCircle, FaTimesCircle, FaSpinner, FaEnvelop
 export default function DewanDashboard() {
   const [stats, setStats] = useState({ total: 0, belumDibaca: 0, byStatus: { pending: 0, diproses: 0, selesai: 0, ditolak: 0 } });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
         const res = await API.get('/aspirasi/dewan/stats');
         setStats(res.data);
-      } catch (err) { console.error(err); }
+      } catch (err) {
+        console.error('Failed to load dewan stats:', err);
+        setError('Gagal memuat data statistik.');
+      }
       finally { setLoading(false); }
     };
     fetchStats();
@@ -32,6 +36,10 @@ export default function DewanDashboard() {
         <h1 className="text-2xl font-bold text-emerald-800">Dashboard Dewan</h1>
         <p className="text-gray-500 text-sm mt-1">Ringkasan aspirasi masyarakat untuk daerah pemilihan Anda.</p>
       </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm mb-6">{error}</div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
         {statCards.map((item, idx) => (

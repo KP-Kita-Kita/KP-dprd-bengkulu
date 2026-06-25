@@ -8,7 +8,7 @@ const optionalAuthMiddleware = (req, res, next) => {
     try {
       req.user = jwt.verify(token, process.env.JWT_SECRET);
     } catch (error) {
-      // Ignore invalid token for optional endpoints
+      console.warn('Optional auth: invalid token -', error.message);
     }
   }
 
