@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import API from '../../api/axios';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import Modal from '../../components/common/Modal';
 import {
-  FaPlus, FaEdit, FaTrash, FaTimes, FaSave, FaCalendarAlt,
+  FaPlus, FaEdit, FaTrash, FaSave, FaCalendarAlt,
   FaMapMarkerAlt, FaClock, FaVideo, FaSearch, FaFilter,
-  FaCircle, FaExternalLinkAlt
+  FaExternalLinkAlt
 } from 'react-icons/fa';
 
 // ===== KONSTANTA =====
@@ -28,7 +29,6 @@ const STATUS_STYLE = {
 // ===== FORMAT HELPERS =====
 const formatDateTimeLocal = (dt) => {
   if (!dt) return '';
-  // Format untuk input datetime-local: YYYY-MM-DDTHH:mm
   const d = new Date(dt);
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -58,7 +58,7 @@ export default function AdminAgenda() {
   const [filterKategori, setFilterKategori] = useState('');
   const [page, setPage]           = useState(1);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
-  const [deleteConfirm, setDeleteConfirm] = useState(null); // id yang akan dihapus
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
 
   const LIMIT = 15;
 
@@ -286,7 +286,7 @@ export default function AdminAgenda() {
                     <tr>
                       <td colSpan={6} className="p-12 text-center text-gray-400">
                         <FaCalendarAlt className="text-3xl mx-auto mb-3 text-gray-300" />
-                        <p>Belum ada agenda. Klik "+ Tambah Agenda" untuk membuat baru.</p>
+                        <p>Belum ada agenda. Klik &quot;+ Tambah Agenda&quot; untuk membuat baru.</p>
                       </td>
                     </tr>
                   )}
@@ -317,260 +317,222 @@ export default function AdminAgenda() {
       )}
 
       {/* ===== MODAL FORM ===== */}
-      {showModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
-          onClick={() => setShowModal(false)}
-        >
-          <div
-            className="bg-white rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="p-6 border-b flex items-center justify-between sticky top-0 bg-white z-10">
-              <div>
-                <h2 className="text-lg font-bold text-primary-800">
-                  {editItem ? 'Edit Agenda' : 'Tambah Agenda Baru'}
-                </h2>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {editItem ? 'Perbarui detail agenda yang ada.' : 'Isi detail agenda baru.'}
-                </p>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
-              >
-                <FaTimes />
-              </button>
-            </div>
-
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-5">
-              {/* Judul */}
-              <div>
-                <label className="label-field">
-                  Judul Agenda <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={form.judul}
-                  onChange={(e) => updateField('judul', e.target.value)}
-                  className="input-field"
-                  placeholder="contoh: Rapat Paripurna DPRD"
-                  required
-                />
-              </div>
-
-              {/* Waktu Mulai & Selesai */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="label-field">
-                    Waktu Mulai <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={form.waktu_mulai}
-                    onChange={(e) => updateField('waktu_mulai', e.target.value)}
-                    className="input-field"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="label-field">
-                    Waktu Selesai <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={form.waktu_selesai}
-                    onChange={(e) => updateField('waktu_selesai', e.target.value)}
-                    className="input-field"
-                    required
-                    min={form.waktu_mulai}
-                  />
-                </div>
-              </div>
-
-              {/* Kategori & Status */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="label-field">Kategori</label>
-                  <select
-                    value={form.kategori}
-                    onChange={(e) => updateField('kategori', e.target.value)}
-                    className="select-field"
-                  >
-                    {KATEGORI_OPTIONS.map(k => (
-                      <option key={k} value={k}>{k}</option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-gray-400 mt-1">
-                    Agenda · Masa Sidang · Reses
-                  </p>
-                </div>
-                <div>
-                  <label className="label-field">Status</label>
-                  <select
-                    value={form.status}
-                    onChange={(e) => updateField('status', e.target.value)}
-                    className="select-field"
-                  >
-                    {STATUS_OPTIONS.map(s => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-gray-400 mt-1">
-                    Set ke "Berlangsung" untuk aktifkan tombol LIVE
-                  </p>
-                </div>
-              </div>
-
-              {/* Lokasi & Komisi */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="label-field">
-                    Tempat / Lokasi
-                    <span className="text-xs font-normal text-gray-400 ml-1">(opsional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={form.lokasi}
-                    onChange={(e) => updateField('lokasi', e.target.value)}
-                    className="input-field"
-                    placeholder="contoh: Ruang Paripurna Gedung DPRD"
-                  />
-                </div>
-                <div>
-                  <label className="label-field">
-                    Komisi
-                    <span className="text-xs font-normal text-gray-400 ml-1">(opsional)</span>
-                  </label>
-                  <select
-                    value={form.komisi}
-                    onChange={(e) => updateField('komisi', e.target.value)}
-                    className="select-field"
-                  >
-                    <option value="">— Tidak Ada —</option>
-                    {KOMISI_OPTIONS.map(k => (
-                      <option key={k} value={k}>{k}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Link Streaming */}
-              <div>
-                <label className="label-field flex items-center gap-2">
-                  <FaVideo className="text-blue-500" /> Link Streaming
-                  <span className="text-xs font-normal text-gray-400">(opsional)</span>
-                </label>
-                <input
-                  type="url"
-                  value={form.link_streaming}
-                  onChange={(e) => updateField('link_streaming', e.target.value)}
-                  className="input-field"
-                  placeholder="https://youtube.com/live/... atau URL streaming lainnya"
-                />
-                {form.link_streaming && (
-                  <div className="mt-2 flex items-center gap-2 text-xs text-blue-600 bg-blue-50 rounded-lg p-2.5">
-                    <FaExternalLinkAlt className="flex-shrink-0" />
-                    <span>Tombol LIVE akan muncul di halaman publik saat status = "Berlangsung"</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Deskripsi */}
-              <div>
-                <label className="label-field">Deskripsi / Keterangan</label>
-                <textarea
-                  value={form.deskripsi}
-                  onChange={(e) => updateField('deskripsi', e.target.value)}
-                  className="textarea-field"
-                  rows={3}
-                  placeholder="Agenda tambahan, informasi teknis, dst."
-                />
-              </div>
-
-              {/* Preview */}
-              {form.status && form.kategori && (
-                <div className="bg-gray-50 rounded-xl p-4 flex flex-wrap items-center gap-2 border border-gray-100">
-                  <span className={`px-3 py-1 rounded-full text-xs font-bold ${KATEGORI_STYLE[form.kategori] || 'bg-gray-100 text-gray-700'}`}>
-                    {form.kategori}
-                  </span>
-                  {form.komisi && (
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700">
-                      {form.komisi}
-                    </span>
-                  )}
-                  <span className={`px-3 py-1 rounded-full text-xs font-bold ${STATUS_STYLE[form.status]}`}>
-                    {form.status}
-                  </span>
-                  <span className="text-xs text-gray-400">Preview badge di kalender publik</span>
-                </div>
-              )}
-
-              {/* Tombol Aksi */}
-              <div className="flex gap-3 pt-2 justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="btn-outline btn-sm"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="btn-primary btn-sm gap-2 min-w-[100px]"
-                >
-                  {saving ? (
-                    <span className="flex items-center gap-2">
-                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Menyimpan...
-                    </span>
-                  ) : (
-                    <><FaSave /> Simpan</>
-                  )}
-                </button>
-              </div>
-            </form>
+      <Modal show={showModal} onClose={() => setShowModal(false)} title={editItem ? 'Edit Agenda' : 'Tambah Agenda Baru'}>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Judul */}
+          <div>
+            <label className="label-field">
+              Judul Agenda <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={form.judul}
+              onChange={(e) => updateField('judul', e.target.value)}
+              className="input-field"
+              placeholder="contoh: Rapat Paripurna DPRD"
+              required
+            />
           </div>
-        </div>
-      )}
+
+          {/* Waktu Mulai & Selesai */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="label-field">
+                Waktu Mulai <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="datetime-local"
+                value={form.waktu_mulai}
+                onChange={(e) => updateField('waktu_mulai', e.target.value)}
+                className="input-field"
+                required
+              />
+            </div>
+            <div>
+              <label className="label-field">
+                Waktu Selesai <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="datetime-local"
+                value={form.waktu_selesai}
+                onChange={(e) => updateField('waktu_selesai', e.target.value)}
+                className="input-field"
+                required
+                min={form.waktu_mulai}
+              />
+            </div>
+          </div>
+
+          {/* Kategori & Status */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="label-field">Kategori</label>
+              <select
+                value={form.kategori}
+                onChange={(e) => updateField('kategori', e.target.value)}
+                className="select-field"
+              >
+                {KATEGORI_OPTIONS.map(k => (
+                  <option key={k} value={k}>{k}</option>
+                ))}
+              </select>
+              <p className="text-xs text-gray-400 mt-1">
+                Agenda · Masa Sidang · Reses
+              </p>
+            </div>
+            <div>
+              <label className="label-field">Status</label>
+              <select
+                value={form.status}
+                onChange={(e) => updateField('status', e.target.value)}
+                className="select-field"
+              >
+                {STATUS_OPTIONS.map(s => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+              <p className="text-xs text-gray-400 mt-1">
+                Set ke &quot;Berlangsung&quot; untuk aktifkan tombol LIVE
+              </p>
+            </div>
+          </div>
+
+          {/* Lokasi & Komisi */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="label-field">
+                Tempat / Lokasi
+                <span className="text-xs font-normal text-gray-400 ml-1">(opsional)</span>
+              </label>
+              <input
+                type="text"
+                value={form.lokasi}
+                onChange={(e) => updateField('lokasi', e.target.value)}
+                className="input-field"
+                placeholder="contoh: Ruang Paripurna Gedung DPRD"
+              />
+            </div>
+            <div>
+              <label className="label-field">
+                Komisi
+                <span className="text-xs font-normal text-gray-400 ml-1">(opsional)</span>
+              </label>
+              <select
+                value={form.komisi}
+                onChange={(e) => updateField('komisi', e.target.value)}
+                className="select-field"
+              >
+                <option value="">— Tidak Ada —</option>
+                {KOMISI_OPTIONS.map(k => (
+                  <option key={k} value={k}>{k}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Link Streaming */}
+          <div>
+            <label className="label-field flex items-center gap-2">
+              <FaVideo className="text-blue-500" /> Link Streaming
+              <span className="text-xs font-normal text-gray-400">(opsional)</span>
+            </label>
+            <input
+              type="url"
+              value={form.link_streaming}
+              onChange={(e) => updateField('link_streaming', e.target.value)}
+              className="input-field"
+              placeholder="https://youtube.com/live/... atau URL streaming lainnya"
+            />
+            {form.link_streaming && (
+              <div className="mt-2 flex items-center gap-2 text-xs text-blue-600 bg-blue-50 rounded-lg p-2.5">
+                <FaExternalLinkAlt className="flex-shrink-0" />
+                <span>Tombol LIVE akan muncul di halaman publik saat status = &quot;Berlangsung&quot;</span>
+              </div>
+            )}
+          </div>
+
+          {/* Deskripsi */}
+          <div>
+            <label className="label-field">Deskripsi / Keterangan</label>
+            <textarea
+              value={form.deskripsi}
+              onChange={(e) => updateField('deskripsi', e.target.value)}
+              className="textarea-field"
+              rows={3}
+              placeholder="Agenda tambahan, informasi teknis, dst."
+            />
+          </div>
+
+          {/* Preview */}
+          {form.status && form.kategori && (
+            <div className="bg-gray-50 rounded-xl p-4 flex flex-wrap items-center gap-2 border border-gray-100">
+              <span className={`px-3 py-1 rounded-full text-xs font-bold ${KATEGORI_STYLE[form.kategori] || 'bg-gray-100 text-gray-700'}`}>
+                {form.kategori}
+              </span>
+              {form.komisi && (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700">
+                  {form.komisi}
+                </span>
+              )}
+              <span className={`px-3 py-1 rounded-full text-xs font-bold ${STATUS_STYLE[form.status]}`}>
+                {form.status}
+              </span>
+              <span className="text-xs text-gray-400">Preview badge di kalender publik</span>
+            </div>
+          )}
+
+          {/* Tombol Aksi */}
+          <div className="flex gap-3 pt-2 justify-end">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className="btn-outline btn-sm"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-primary btn-sm gap-2 min-w-[100px]"
+            >
+              {saving ? (
+                <span className="flex items-center gap-2">
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Menyimpan...
+                </span>
+              ) : (
+                <><FaSave /> Simpan</>
+              )}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* ===== KONFIRMASI HAPUS ===== */}
-      {deleteConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
-          onClick={() => setDeleteConfirm(null)}
-        >
-          <div
-            className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl text-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <FaTrash className="text-red-500 text-xl" />
-            </div>
-            <h3 className="text-lg font-bold text-gray-800 mb-2">Hapus Agenda?</h3>
-            <p className="text-sm text-gray-500 mb-6">
-              Agenda ini akan dihapus permanen dan tidak dapat dikembalikan.
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setDeleteConfirm(null)}
-                className="btn-outline btn-sm flex-1"
-              >
-                Batal
-              </button>
-              <button
-                onClick={() => handleDelete(deleteConfirm)}
-                className="btn-danger btn-sm flex-1 gap-2"
-              >
-                <FaTrash /> Hapus
-              </button>
-            </div>
+      <Modal show={!!deleteConfirm} onClose={() => setDeleteConfirm(null)} title="Hapus Agenda?" maxWidth="max-w-sm">
+        <div className="text-center">
+          <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <FaTrash className="text-red-500 text-xl" />
+          </div>
+          <p className="text-sm text-gray-500 mb-6">
+            Agenda ini akan dihapus permanen dan tidak dapat dikembalikan.
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => setDeleteConfirm(null)}
+              className="btn-outline btn-sm flex-1"
+            >
+              Batal
+            </button>
+            <button
+              onClick={() => handleDelete(deleteConfirm)}
+              className="btn-danger btn-sm flex-1 gap-2"
+            >
+              <FaTrash /> Hapus
+            </button>
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }
