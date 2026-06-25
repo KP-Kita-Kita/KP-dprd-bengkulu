@@ -34,6 +34,9 @@ exports.getKabupaten = async (req, res) => {
 exports.getKecamatan = async (req, res) => {
   try {
     const { kabId } = req.params;
+    if (!/^\d+$/.test(kabId)) {
+      return res.status(400).json({ message: 'ID kabupaten tidak valid.' });
+    }
     const data = await fetchWithCache(`${BASE_URL}/districts/${kabId}.json`);
     res.json(data);
   } catch (error) {
@@ -46,6 +49,9 @@ exports.getKecamatan = async (req, res) => {
 exports.getKelurahan = async (req, res) => {
   try {
     const { kecId } = req.params;
+    if (!/^\d+$/.test(kecId)) {
+      return res.status(400).json({ message: 'ID kecamatan tidak valid.' });
+    }
     const data = await fetchWithCache(`${BASE_URL}/villages/${kecId}.json`);
     res.json(data);
   } catch (error) {
