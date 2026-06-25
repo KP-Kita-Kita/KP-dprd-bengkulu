@@ -31,7 +31,10 @@ export default function ManajemenAspirasi() {
       const res = await API.get(`/aspirasi?${params}`);
       setAspirasi(res.data.data || []);
       setPagination(res.data.pagination || {});
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load aspirasi:', err);
+      alert(err.response?.data?.message || 'Gagal memuat data aspirasi.');
+    }
     finally { setLoading(false); }
   };
 
@@ -39,7 +42,9 @@ export default function ManajemenAspirasi() {
     try {
       const res = await API.get('/dapil');
       setDapilList(res.data || []);
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load dapil list:', err);
+    }
   };
 
   const handleSearch = (e) => {
@@ -54,7 +59,7 @@ export default function ManajemenAspirasi() {
       fetchData();
       setDetail(null);
       setCatatan('');
-    } catch (err) { alert('Gagal mengupdate status.'); }
+    } catch (err) { alert(err.response?.data?.message || 'Gagal mengupdate status.'); }
   };
 
   const handleDelete = async (id) => {
@@ -62,7 +67,7 @@ export default function ManajemenAspirasi() {
       try {
         await API.delete(`/aspirasi/${id}`);
         fetchData();
-      } catch (err) { alert('Gagal menghapus aspirasi.'); }
+      } catch (err) { alert(err.response?.data?.message || 'Gagal menghapus aspirasi.'); }
     }
   };
 
@@ -82,7 +87,7 @@ export default function ManajemenAspirasi() {
       a.download = `aspirasi_${new Date().toISOString().split('T')[0]}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch (err) { alert('Gagal mengekspor data.'); }
+    } catch (err) { alert(err.response?.data?.message || 'Gagal mengekspor data.'); }
     finally { setExporting(false); }
   };
 

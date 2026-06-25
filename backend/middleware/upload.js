@@ -31,7 +31,9 @@ const imageFilter = (req, file, cb) => {
   if (extname && mimetype) {
     cb(null, true);
   } else {
-    cb(new Error('Hanya file gambar (JPEG, PNG, GIF, WebP) yang diizinkan.'));
+    const err = new Error('Hanya file gambar (JPEG, PNG, GIF, WebP) yang diizinkan.');
+    err.code = 'FILE_VALIDATION_ERROR';
+    cb(err);
   }
 };
 
@@ -67,7 +69,9 @@ const docFilter = (req, file, cb) => {
   if (allowedMimes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Format file tidak didukung. Format yang diizinkan: PDF, Word, Excel, PowerPoint, TXT, CSV.'));
+    const err = new Error('Format file tidak didukung. Format yang diizinkan: PDF, Word, Excel, PowerPoint, TXT, CSV.');
+    err.code = 'FILE_VALIDATION_ERROR';
+    cb(err);
   }
 };
 
@@ -97,7 +101,9 @@ const aspirasiFilter = (req, file, cb) => {
   if (extname && mimetype) {
     cb(null, true);
   } else {
-    cb(new Error('Hanya file gambar (JPEG, PNG, WebP) atau PDF yang diizinkan.'));
+    const err = new Error('Hanya file gambar (JPEG, PNG, WebP) atau PDF yang diizinkan.');
+    err.code = 'FILE_VALIDATION_ERROR';
+    cb(err);
   }
 };
 

@@ -54,10 +54,14 @@ exports.create = async (req, res) => {
         [dapilId]
       );
       for (const row of anggotaDapil) {
-        await pool.query(
-          'INSERT INTO aspirasi_dewan (aspirasi_id, anggota_id) VALUES (?, ?)',
-          [aspirasiId, row.anggota_id]
-        );
+        try {
+          await pool.query(
+            'INSERT INTO aspirasi_dewan (aspirasi_id, anggota_id) VALUES (?, ?)',
+            [aspirasiId, row.anggota_id]
+          );
+        } catch (distErr) {
+          console.error(`Failed to assign aspirasi ${aspirasiId} to anggota ${row.anggota_id}:`, distErr.message);
+        }
       }
     }
 
@@ -188,11 +192,14 @@ exports.remove = async (req, res) => {
       return res.status(404).json({ message: 'Aspirasi tidak ditemukan.' });
     }
 
-    // Delete lampiran file if exists
     if (existing[0].lampiran) {
-      const filePath = path.join(__dirname, '..', existing[0].lampiran);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
+      try {
+        const filePath = path.join(__dirname, '..', existing[0].lampiran);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      } catch (unlinkErr) {
+        console.error('Failed to delete aspirasi attachment:', unlinkErr.message);
       }
     }
 

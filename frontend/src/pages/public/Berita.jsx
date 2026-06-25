@@ -8,6 +8,7 @@ import { FaNewspaper, FaCalendarAlt, FaSearch, FaArrowRight } from 'react-icons/
 export default function Berita() {
   const [berita, setBerita] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
@@ -21,6 +22,7 @@ export default function Berita() {
   const fetchBerita = async () => {
     setLoading(true);
     try {
+      setError('');
       const params = { page, limit };
       if (kategori) params.kategori = kategori;
       if (search) params.search = search;
@@ -30,6 +32,7 @@ export default function Berita() {
       setTotalPages(data.totalPages || 1);
     } catch (err) {
       console.error('Error:', err);
+      setError('Gagal memuat berita. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
@@ -97,6 +100,9 @@ export default function Berita() {
       {/* Berita List */}
       <section className="py-16">
         <div className="content-container">
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm mb-6">{error}</div>
+          )}
           {loading ? (
             <LoadingSpinner />
           ) : berita.length > 0 ? (

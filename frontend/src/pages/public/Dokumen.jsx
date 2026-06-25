@@ -64,6 +64,7 @@ export default function Dokumen() {
   const [dokumen, setDokumen] = useState([]);
   const [kategori, setKategori] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedKategori, setSelectedKategori] = useState('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('newest');
@@ -88,7 +89,9 @@ export default function Dokumen() {
       try {
         const res = await API.get('/dokumen/kategori');
         setKategori(res.data.data || res.data || []);
-      } catch (err) { console.error(err); }
+      } catch (err) {
+        console.error('Failed to load kategori:', err);
+      }
     };
     fetchKategori();
   }, []);
@@ -96,6 +99,7 @@ export default function Dokumen() {
   const fetchDokumen = async () => {
     setLoading(true);
     try {
+      setError('');
       const params = { page, limit: LIMIT };
       if (selectedKategori) params.kategori_id = selectedKategori;
       if (debouncedSearch) params.search = debouncedSearch;
@@ -105,7 +109,10 @@ export default function Dokumen() {
       const res = await API.get('/dokumen', { params });
       setDokumen(res.data.data || []);
       setPagination(res.data.pagination || { total: 0, totalPages: 0 });
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load dokumen:', err);
+      setError('Gagal memuat dokumen. Silakan coba lagi.');
+    }
     finally { setLoading(false); }
   };
 
@@ -183,6 +190,9 @@ export default function Dokumen() {
       {/* ====== DOCUMENT LIST ====== */}
       <section className="py-12">
         <div className="content-container">
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm mb-6">{error}</div>
+          )}
           {loading ? (
             <div className="space-y-4">
               {[...Array(5)].map((_, i) => <SkeletonCard key={i} />)}

@@ -18,7 +18,10 @@ export default function ManajemenBerita() {
     try {
       const res = await API.get('/berita?limit=100&admin=true');
       setBerita(res.data.data || res.data || []);
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error('Failed to load berita:', err);
+      alert(err.response?.data?.message || 'Gagal memuat data berita.');
+    }
     finally { setLoading(false); }
   };
 
@@ -61,7 +64,7 @@ export default function ManajemenBerita() {
   const handleDelete = async (id) => {
     if (!confirm('Yakin ingin menghapus berita ini?')) return;
     try { await API.delete(`/berita/${id}`); fetchData(); }
-    catch (err) { alert('Gagal menghapus.'); }
+    catch (err) { alert(err.response?.data?.message || 'Gagal menghapus berita.'); }
   };
 
   const formatDate = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });

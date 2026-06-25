@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const bcrypt = require('bcryptjs');
+const multer = require('multer');
 require('dotenv').config();
 
 const { pool, initDatabase } = require('./config/db');
@@ -30,14 +31,29 @@ app.use('/api/agenda', require('./routes/agenda'));
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error('Server error:', err);
-  if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ message: 'Ukuran file terlalu besar.' });
+  console.error('Server error:', err.message || err);
+
+  if (err instanceof multer.MulterError) {
+    const multerMessages = {
+      LIMIT_FILE_SIZE: 'Ukuran file terlalu besar.',
+      LIMIT_FILE_COUNT: 'Terlalu banyak file yang diupload.',
+      LIMIT_UNEXPECTED_FILE: 'Field upload file tidak sesuai.',
+    };
+    return res.status(400).json({
+      message: multerMessages[err.code] || `Upload error: ${err.message}`,
+    });
   }
-  if (err.message && err.message.includes('file')) {
+
+  if (err.code === 'FILE_VALIDATION_ERROR') {
     return res.status(400).json({ message: err.message });
   }
-  res.status(500).json({ message: 'Terjadi kesalahan internal server.' });
+
+  if (err.code && err.code.startsWith('ER_')) {
+    console.error('Database error code:', err.code);
+    return res.status(500).json({ message: 'Terjadi kesalahan database.' });
+  }
+
+  res.status(err.status || 500).json({ message: 'Terjadi kesalahan internal server.' });
 });
 
 // Start server
